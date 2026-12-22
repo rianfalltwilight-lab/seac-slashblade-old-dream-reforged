@@ -111,9 +111,10 @@ public final class LegacyMode {
             if(state!=null){var combo=BladeStateAccess.peek(state,player).getValue();if(!combo.equals(ComboStateRegistry.NONE.getId()) && !combo.equals(ComboStateRegistry.STANDBY.getId()))return false;}
         }
         // 只在等待切换时查询已登记的投射物。
+        // blocks 会移除到期实体，离场事件随即改动登记集合，所以遍历副本。
         var projectiles=OWNED.get(player.getUUID());
-        if(projectiles!=null && projectiles.stream().anyMatch(e->blocks(e,player)))return false;
-        return UNCLAIMED.stream().noneMatch(e->blocks(e,player));
+        if(projectiles!=null && List.copyOf(projectiles).stream().anyMatch(e->blocks(e,player)))return false;
+        return List.copyOf(UNCLAIMED).stream().noneMatch(e->blocks(e,player));
     }
     private static boolean knownAction(Entity entity){
         String namespace=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace();

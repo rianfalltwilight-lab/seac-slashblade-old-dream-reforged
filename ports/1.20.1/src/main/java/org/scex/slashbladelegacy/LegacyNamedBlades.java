@@ -48,16 +48,17 @@ public final class LegacyNamedBlades {
                 .clickAction(user->{if(user instanceof Player player){if(art.equals(PRAYER))prayer(player);else terra(player);}}).build());
     }
     public static LegacyMove visual(ResourceLocation key){return key.equals(PRAYER_COMBO)?LegacyMove.NOUTOU:key.equals(TERRA_COMBO)?LegacyMove.KIRIOROSI:null;}
+    /** 附属可能从不设置剑技，original 可为空；此时原样返回空，由重锋取默认剑技。 */
     public static ResourceLocation correctedArt(String bladeName,ResourceLocation original) {
-        if(bladeName.equals("item.slashblade.koseki") && original.equals(KOSEKI_DEFAULT))return LegacyArts.key(LegacyArts.Art.WITHER);
-        if(bladeName.equals("item.slashblade_addon.kamuy_none") && original.equals(KAMUY_DEFAULT))return PRAYER;
-        if(bladeName.equals("item.slashblade_addon.terra_blade") && original.equals(TERRA_DEFAULT))return TERRA;
+        if(bladeName.equals("item.slashblade.koseki") && KOSEKI_DEFAULT.equals(original))return LegacyArts.key(LegacyArts.Art.WITHER);
+        if(bladeName.equals("item.slashblade_addon.kamuy_none") && KAMUY_DEFAULT.equals(original))return PRAYER;
+        if(bladeName.equals("item.slashblade_addon.terra_blade") && TERRA_DEFAULT.equals(original))return TERRA;
         return original;
     }
     public static SlashArts art(ISlashBladeState state,ItemStack blade) {
         if(!LegacyMode.legacy(blade))return null;
         var old=state.getSlashArtsKey();var corrected=correctedArt(state.getTranslationKey(),old);
-        return old.equals(corrected)?null:SlashArtsRegistry.REGISTRY.get().getValue(corrected);
+        return java.util.Objects.equals(old,corrected)?null:SlashArtsRegistry.REGISTRY.get().getValue(corrected);
     }
     public static boolean copyEffectPolicy(mods.flammpfeil.slashblade.event.SlashBladeEvent.BladeStandAttackEvent event,ResourceLocation key) {
         return LegacyMode.legacy(event.getDamageSource().getEntity()) && key.equals(BURST_DRIVE);

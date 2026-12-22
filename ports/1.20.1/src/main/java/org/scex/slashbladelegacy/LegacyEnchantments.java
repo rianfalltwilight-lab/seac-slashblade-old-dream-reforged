@@ -83,7 +83,10 @@ public final class LegacyEnchantments {
         for(int i=0;i<spheres;i++) {
             var sphere=new ItemStack(BladeApi.PROUDSOUL_SPHERE.get());var tag=new CompoundTag();
             var state=event.getSlashBladeState();
-            tag.putString("SpecialAttackType",LegacyNamedBlades.correctedArt(state.getTranslationKey(),state.getSlashArtsKey()).toString());
+            var art=LegacyNamedBlades.correctedArt(state.getTranslationKey(),state.getSlashArtsKey());
+            // 与重锋存盘一致：没有剑技的刀按次元斩处理。
+            if(art==null)art=mods.flammpfeil.slashblade.registry.SlashArtsRegistry.JUDGEMENT_CUT.getId();
+            tag.putString("SpecialAttackType",art.toString());
             sphere.setTag(tag);stand.spawnAtLocation(sphere);
         }
         if(changed)level.sendParticles(ParticleTypes.CRIT,stand.getX(),stand.getY()+1,stand.getZ(),12,.2,.3,.2,.1);

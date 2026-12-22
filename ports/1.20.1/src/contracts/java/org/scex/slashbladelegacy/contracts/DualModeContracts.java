@@ -100,6 +100,8 @@ final class DualModeContracts {
             check(LegacyMode.finish(b) && LegacyMode.modern(b),"completed sheathing commits deferred change");
             advance(b,2);scheduler.onTick(b);check(oldJob.get()==0 && addonJob.get()==1,"old input callbacks retired without removing addon jobs");
             rows.add("Busy sword, cancellation, held input, completed sheathing and precise scheduler cleanup");
+            absentArt(server);rows.add("Blades without a slash art key");
+            expiredSwords(server);rows.add("Swords expiring during the switch check, alone, stuck in a target and beside a live sword");
             var transferred=b.getMainHandItem();var transferState=BladeStateAccess.of(transferred).orElseThrow();int souls=transferState.getProudSoulCount(),wear=transferred.getDamageValue();
             transferState.setComboSeq(ComboStateRegistry.JUDGEMENT_CUT.getId());LegacyMode.bind(transferred,a);
             check(LegacyMode.legacy(transferred) && transferState.getComboSeq().equals(ComboStateRegistry.NONE.getId()) && transferState.getProudSoulCount()==souls && transferred.getDamageValue()==wear,"transfer changes rules and retires old combo without progression loss");
@@ -167,6 +169,38 @@ final class DualModeContracts {
     private static ServerPlayer player(MinecraftServer s,String name,int x){
         var p=net.minecraftforge.common.util.FakePlayerFactory.get(s.overworld(),new GameProfile(UUID.randomUUID(),name));p.setPos(x,160,-8);p.setOnGround(true);s.overworld().addNewPlayer(p);
         var blade=blade(s);blade.enchant(Enchantments.POWER_ARROWS,1);var state=BladeStateAccess.of(blade).orElseThrow();state.setProudSoulCount(1000);state.setMaxDamage(200);state.setBroken(false);state.setSealed(false);blade.setDamageValue(0);p.setItemInHand(InteractionHand.MAIN_HAND,blade);LegacyMode.bindInventory(p);return p;
+    }
+    /** 剑在切换检查中到期会立即离场并改动登记集合；检查不能因此抛异常，也不能放过仍在进行的剑。 */
+    private static void expiredSwords(MinecraftServer server){
+        for(var scene:List.of("last flight tick","stuck in target","stuck beside a live sword")){
+            var p=player(server,"ModeExpired",24);var level=p.serverLevel();
+            var target=net.minecraft.world.entity.EntityType.ZOMBIE.create(level);target.setNoAi(true);target.setPos(26,160,-8);level.addFreshEntity(target);
+            try {
+                boolean stuck=!scene.equals("last flight tick");
+                var ending=sword(p,stuck?50:29,stuck?target.getUUID():null);
+                var live=scene.equals("stuck beside a live sword")?sword(p,0,null):null;
+                check(!ending.isRemoved() && (ending.stuckTarget()==target)==stuck,"expired sword fixture "+scene);
+                LegacyMode.request(p);
+                check(LegacyMode.pending(p)==(live!=null) && LegacyMode.modern(p)==(live==null),"switch result with "+scene);
+                if(live!=null){check(!live.isRemoved(),"live sword untouched");live.discard();check(LegacyMode.finish(p) && LegacyMode.modern(p),"switch completes after the live sword");}
+                // 遇到仍在进行的剑时检查会提前结束，到期的剑可能留到下一次检查才移除。
+                check(ending.isRemoved(),"expired sword retired by the switch check "+scene);
+            } finally {target.discard();p.discard();discard();}
+        }
+    }
+    private static LegacyPhantomSword sword(ServerPlayer p,int age,UUID attached){
+        var sword=new LegacyPhantomSword(SummonedBladeMode.SWORD.get(),p.level());
+        sword.initialize(p,LegacyRangeAttack.sourceId(p.getMainHandItem()),LegacyRangeAttack.Art.SINGLE,0,1,0x3333FF,null,null,false);
+        var tag=new net.minecraft.nbt.CompoundTag();sword.saveWithoutId(tag);tag.putInt("LegacyAge",age);if(attached!=null)tag.putUUID("LegacyAttached",attached);
+        sword.load(tag);sword.setPos(26,161,-8);check(p.level().addFreshEntity(sword),"expired sword fixture joins");return sword;
+    }
+    /** 附属可能从不设置剑技；重锋把空值当作次元斩，修正默认剑技时不能解引用空值。 */
+    private static void absentArt(MinecraftServer server){
+        var blade=blade(server);var state=BladeStateAccess.of(blade).orElseThrow();check(LegacyMode.legacy(blade),"absent art fixture uses legacy rules");
+        for(var name:List.of("item.slashblade.sange","item.slashblade.koseki","item.slashblade_addon.kamuy_none","item.slashblade_addon.terra_blade")){
+            state.setTranslationKey(name);state.setSlashArtsKey(null);check(state.getSlashArtsKey()==null,"absent art fixture "+name);
+            check(state.getSlashArts()==SlashArtsRegistry.JUDGEMENT_CUT.get(),"absent art keeps the upstream default "+name);
+        }
     }
     private static void advance(ServerPlayer p,int ticks){for(int i=0;i<ticks;i++)InputClock.next(p);}
     private static void discard(){spawned.forEach(Entity::discard);spawned.clear();}

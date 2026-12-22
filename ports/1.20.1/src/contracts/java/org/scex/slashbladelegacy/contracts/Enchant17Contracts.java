@@ -52,6 +52,10 @@ final class Enchant17Contracts {
             soul=new ItemStack(SlashBladeItems.PROUDSOUL_SPHERE.get(),1);soul.enchant(unbreaking,1);player.setItemInHand(InteractionHand.MAIN_HAND,soul);int before=drops.size();player.attack(stand);
             blade=stand.getItem();check(soul.isEmpty() && drops.size()==before+1,"capped enchant produces exactly one SA sphere");
             var orb=drops.get(drops.size()-1).getItem();check(orb.getOrCreateTag().copy().getString("SpecialAttackType").equals(BladeStateAccess.of(blade).orElseThrow().getSlashArtsKey().toString()),"copied SA retains addon key");
+            var storedArt=BladeStateAccess.of(blade).orElseThrow().getSlashArtsKey();BladeStateAccess.of(blade).orElseThrow().setSlashArtsKey(null);
+            soul=new ItemStack(SlashBladeItems.PROUDSOUL_SPHERE.get(),1);soul.enchant(unbreaking,1);player.setItemInHand(InteractionHand.MAIN_HAND,soul);before=drops.size();player.attack(stand);blade=stand.getItem();
+            check(soul.isEmpty() && drops.size()==before+1 && drops.get(drops.size()-1).getItem().getOrCreateTag().getString("SpecialAttackType").equals("slashblade:judgement_cut"),"blade without an SA copies the upstream default");
+            BladeStateAccess.of(blade).orElseThrow().setSlashArtsKey(storedArt);
             rows.add(Map.of("stand","multi-enchant sphere, Unbreaking V, existing Mending preserved, capped SA copied","blade_sa",BladeStateAccess.of(blade).orElseThrow().getSlashArtsKey().toString()));
             // Seed whose first float is below .75 proves the ingot upgrades instead of modern unconditional SA-copy.
             long seed=0;while(net.minecraft.util.RandomSource.create(seed).nextFloat()>=.75)seed++;
