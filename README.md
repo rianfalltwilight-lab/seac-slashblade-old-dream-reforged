@@ -10,12 +10,12 @@ SlashBlade: Resharpened 的非官方双端附属。恢复旧版拔刀剑的连�
 
 | 游戏版本 | 加载器 | 当前开发版 | 下载与更新公告 |
 | --- | --- | --- | --- |
-| Minecraft 1.21.1 | NeoForge | 0.3.0-dev.10 | [dev.10 预发布](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/v0.3.0-dev.10) |
-| Minecraft 1.20.1 | Forge | 0.3.0-dev.16 | [dev.16 预发布](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/mc1.20.1-forge-v0.3.0-dev.16) |
+| Minecraft 1.21.1 | NeoForge | 0.3.0-dev.12 | [dev.12](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/v0.3.0-dev.12) |
+| Minecraft 1.20.1 | Forge | 0.3.0-dev.17 | [dev.17](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/mc1.20.1-forge-v0.3.0-dev.17) |
 
 下载对应页面的主 JAR，放入客户端和服务端的 `mods` 文件夹，并移除旧版同名模组。不要把两个游戏版本一起安装。`sources.jar` 和源码 ZIP 供开发使用，测试探针不作为玩家下载包发布。
 
-本次主要改进锁定、穿墙追击、幻影剑碰撞和战斗开销。完整公告：[1.21.1 dev.10](docs/releases/0.3.0-dev.10.md) · [1.20.1 Forge dev.16](docs/releases/mc1.20.1-forge-0.3.0-dev.16.md)。验证环境及边界见 [VALIDATION.md](VALIDATION.md)。
+本次修复 F8 切换战斗模式时的服务端崩溃，以及 1.20.1 手持未设置剑技的附属刀时的崩溃。完整公告：[1.21.1 dev.12](docs/releases/0.3.0-dev.12.md) · [1.20.1 Forge dev.17](docs/releases/mc1.20.1-forge-0.3.0-dev.17.md)。验证环境及边界见 [VALIDATION.md](VALIDATION.md)。
 
 ## 源码与构建
 
