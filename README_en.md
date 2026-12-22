@@ -6,12 +6,12 @@ Previously published as **SEAC SlashBlade Old Dream Reforged**. The repository a
 
 | Minecraft | Loader | Development release |
 | --- | --- | --- |
-| 1.21.1 | NeoForge | [0.3.0-dev.12](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/v0.3.0-dev.12) |
-| 1.20.1 | Forge | [0.3.0-dev.17](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/mc1.20.1-forge-v0.3.0-dev.17) |
+| 1.21.1 | NeoForge | [0.3.0-dev.13](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/v0.3.0-dev.13) |
+| 1.20.1 | Forge | [0.3.0-dev.18](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/mc1.20.1-forge-v0.3.0-dev.18) |
 
 Install only the matching runtime JAR on both client and server. Remove the previous addon JAR. Sources JARs and source ZIPs are for development; contract probes are not player release assets.
 
-This update fixes a server crash when switching combat mode with F8 and, on 1.20.1, a crash with addon blades that never set a slash art. See the [1.21.1 notes](docs/releases/0.3.0-dev.12.md), [1.20.1 Forge notes](docs/releases/mc1.20.1-forge-0.3.0-dev.17.md) and [validation scope](VALIDATION.md).
+This update supports SlashBlade: Resharped 2.2.3 (1.21.1) and 1.9.68 (1.20.1), fixes phantom blades that always dealt 1 damage and taunts that provoked golems, and explains what an F8 switch is waiting for. The 1.21.1 build needs Resharped 2.2.1 or later. See the [1.21.1 notes](docs/releases/0.3.0-dev.13.md), [1.20.1 Forge notes](docs/releases/mc1.20.1-forge-0.3.0-dev.18.md) and [validation scope](VALIDATION.md).
 
 ## How to play
 
@@ -49,8 +49,6 @@ Operators (permission level 2) can read or set a player's mode. Setting it also 
 /slashblade_legacy mode get <player>
 /slashblade_legacy mode set <players> legacy|modern
 ```
-
-`defaultCombatMode`, the command, the waiting reasons and the config screen arrive with the next release; dev.12 and dev.17 do not have them.
 
 ## Building
 

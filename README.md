@@ -10,12 +10,12 @@ SlashBlade: Resharped 的非官方双端附属。恢复旧版拔刀剑的连段�
 
 | 游戏版本 | 加载器 | 当前开发版 | 下载与更新公告 |
 | --- | --- | --- | --- |
-| Minecraft 1.21.1 | NeoForge | 0.3.0-dev.12 | [dev.12](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/v0.3.0-dev.12) |
-| Minecraft 1.20.1 | Forge | 0.3.0-dev.17 | [dev.17](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/mc1.20.1-forge-v0.3.0-dev.17) |
+| Minecraft 1.21.1 | NeoForge | 0.3.0-dev.13 | [dev.13](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/v0.3.0-dev.13) |
+| Minecraft 1.20.1 | Forge | 0.3.0-dev.18 | [dev.18](https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/releases/tag/mc1.20.1-forge-v0.3.0-dev.18) |
 
 下载对应页面的主 JAR，放入客户端和服务端的 `mods` 文件夹，并移除旧版同名模组。不要把两个游戏版本一起安装。`sources.jar` 和源码 ZIP 供开发使用，测试探针不作为玩家下载包发布。
 
-本次修复 F8 切换战斗模式时的服务端崩溃，以及 1.20.1 手持未设置剑技的附属刀时的崩溃。完整公告：[1.21.1 dev.12](docs/releases/0.3.0-dev.12.md) · [1.20.1 Forge dev.17](docs/releases/mc1.20.1-forge-0.3.0-dev.17.md)。验证环境及边界见 [VALIDATION.md](VALIDATION.md)。
+本次适配重锋 2.2.3（1.21.1）和 1.9.68（1.20.1），修复幻影刃伤害固定为 1、收刀嘲讽激怒傀儡等问题，并说明 F8 切换在等什么。1.21.1 需要重锋 2.2.1 或更高版本。完整公告：[1.21.1 dev.13](docs/releases/0.3.0-dev.13.md) · [1.20.1 Forge dev.18](docs/releases/mc1.20.1-forge-0.3.0-dev.18.md)。验证环境及边界见 [VALIDATION.md](VALIDATION.md)。
 
 ## 怎么玩
 
@@ -53,8 +53,6 @@ SlashBlade: Resharped 的非官方双端附属。恢复旧版拔刀剑的连段�
 /slashblade_legacy mode get <玩家>
 /slashblade_legacy mode set <玩家> legacy|modern
 ```
-
-`defaultCombatMode`、管理命令、等待原因提示和配置界面将随下一个版本提供，上表中的 dev.12 与 dev.17 还没有这些功能。
 
 ## 源码与构建
 
