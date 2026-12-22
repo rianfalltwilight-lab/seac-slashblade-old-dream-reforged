@@ -1,12 +1,12 @@
 [
   {
     "name": "SlashBlade: Resharpened",
-    "version": "2.2.1-1.21.1",
+    "version": "2.2.3-1.21.1",
     "source": "Modrinth Maven",
-    "coordinate": "maven.modrinth:8T53F0sy:IEvIPjvJ",
+    "coordinate": "maven.modrinth:8T53F0sy:VltqleTS",
     "projectId": "8T53F0sy",
-    "versionId": "IEvIPjvJ",
-    "size": 3930976,
-    "sha256": "ee0f2e9dc320df20d3f0e3d84805a0d92a068aeef379afbf2dac48fa03e34f9a"
+    "versionId": "VltqleTS",
+    "size": 3975649,
+    "sha256": "f58788326d9501677d67028105f4e24e4e1d650f4beae8d16868718e8ff0dd31"
   }
 ]

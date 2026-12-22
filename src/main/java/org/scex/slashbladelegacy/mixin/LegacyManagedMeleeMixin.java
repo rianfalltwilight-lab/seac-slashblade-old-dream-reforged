@@ -17,6 +17,17 @@ public abstract class LegacyManagedMeleeMixin {
     @Inject(method="doMeleeAttack(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;ZZF)V",
             at=@At("HEAD"),cancellable=true)
     private static void legacyCompat$managedMelee(LivingEntity user,Entity target,boolean force,boolean reset,float ratio,CallbackInfo ci) {
+        legacyCompat$hit(user,target,reset,ratio,ci);
+    }
+    /** Resharped 2.2.2+ area attacks call this overload directly. An addon's explicit damage source keeps the upstream settlement. */
+    @Inject(method="doMeleeAttack(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;ZZFLnet/minecraft/world/damagesource/DamageSource;)V",
+            at=@At("HEAD"),cancellable=true,require=0)
+    private static void legacyCompat$managedMeleeSource(LivingEntity user,Entity target,boolean force,boolean reset,float ratio,
+                                                        net.minecraft.world.damagesource.DamageSource source,CallbackInfo ci) {
+        if(source==null)legacyCompat$hit(user,target,reset,ratio,ci);
+    }
+    @org.spongepowered.asm.mixin.Unique
+    private static void legacyCompat$hit(LivingEntity user,Entity target,boolean reset,float ratio,CallbackInfo ci) {
         if(!org.scex.slashbladelegacy.LegacyMode.legacy(user) || !(user instanceof Player player)
                 || BladeStateAccess.of(player.getMainHandItem()).isEmpty())return;
         ci.cancel();

@@ -35,7 +35,12 @@ public final class Contracts {
             ENTITIES.register("addon_sword",()->EntityType.Builder.<mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword>of(
                     mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword::new,net.minecraft.world.entity.MobCategory.MISC)
                     .sized(.5f,.5f).clientTrackingRange(8).updateInterval(1).build("slashblade_legacy_contracts:addon_sword"));
-    public Contracts(net.neoforged.bus.api.IEventBus modBus) { ENTITIES.register(modBus);NeoForge.EVENT_BUS.addListener(this::started); }
+    private static final net.neoforged.neoforge.registries.DeferredRegister<mods.flammpfeil.slashblade.registry.combo.ComboState> COMBOS=
+            net.neoforged.neoforge.registries.DeferredRegister.create(mods.flammpfeil.slashblade.registry.combo.ComboState.REGISTRY_KEY,"slashblade_legacy_contracts");
+    /** An addon combo root that opts in to upstream left-click combos. */
+    static final net.neoforged.neoforge.registries.DeferredHolder<mods.flammpfeil.slashblade.registry.combo.ComboState,mods.flammpfeil.slashblade.registry.combo.ComboState> LEFT_CLICK_COMBO=
+            COMBOS.register("left_click_root",()->mods.flammpfeil.slashblade.registry.combo.ComboState.Builder.newInstance().startAndEnd(0,1).enableLeftClickCombo().build());
+    public Contracts(net.neoforged.bus.api.IEventBus modBus) { ENTITIES.register(modBus);COMBOS.register(modBus);NeoForge.EVENT_BUS.addListener(this::started); }
     private void started(ServerStartedEvent event) {
         if(Boolean.getBoolean("scex.legacy.clientProbe") || Boolean.getBoolean("scex.legacy.dualModeProbe") || Boolean.getBoolean("scex.legacy.renderStallProbe"))return;
         if(Boolean.getBoolean("scex.legacy17Load")){

@@ -18,6 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Own r87 input resolution; retain events and budget committed clicks, not virtual/SA calls. */
 @Mixin(value=ISlashBladeState.class,remap=false)
 public interface LegacyInputBudgetMixin {
+    /** Resharped 2.2.2+: an opted-in blade makes the client cancel the vanilla attack. The old combo graph owns the left click and still needs that hit. */
+    @Inject(method="acceptsLeftClickCombo(Lnet/minecraft/world/entity/LivingEntity;)Z",at=@At("HEAD"),cancellable=true,require=0)
+    private void legacyCompat$ownLeftClick(LivingEntity user,CallbackInfoReturnable<Boolean> result) {
+        if(user instanceof net.minecraft.world.entity.player.Player && org.scex.slashbladelegacy.LegacyMode.legacy(user))result.setReturnValue(false);
+    }
     @Inject(method="progressCombo(Lnet/minecraft/world/entity/LivingEntity;Z)Lnet/minecraft/resources/ResourceLocation;",
             at=@At("HEAD"),cancellable=true)
     private void legacyCompat$budget(LivingEntity user,boolean virtual,CallbackInfoReturnable<ResourceLocation> result) {

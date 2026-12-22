@@ -106,8 +106,11 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 throw new IllegalStateException("Cannot inspect SlashBlade motion manager",failure);
             }
         }
-        if(mixin.endsWith(".LegacyBladeStateConstructorMixin") && org.scex.slashbladelegacy.BladeStateConstructorPatch.apply(node))
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,"Restored the old SlashBlade state constructor for existing addons");
+        if(mixin.endsWith(".LegacyBladeStateConstructorMixin")) {
+            int restored=org.scex.slashbladelegacy.BladeStateConstructorPatch.apply(node);
+            if(restored>0)System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
+                    "Restored "+restored+" old SlashBlade state constructors for existing addons");
+        }
         if(mixin.endsWith(".LegacyServerCarryTypeMixin")) {
             int replaced=org.scex.slashbladelegacy.ServerCarryTypePatch.apply(node);
             if(replaced>0)System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
