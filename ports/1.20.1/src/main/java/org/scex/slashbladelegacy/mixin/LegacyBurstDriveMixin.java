@@ -18,8 +18,6 @@ public abstract class LegacyBurstDriveMixin {
         ci.cancel();
         if(player.level().isClientSide || event.isCanceled() || player.experienceLevel<30
                 || !event.getSlashBladeState().hasSpecialEffect(LegacyNamedBlades.BURST_DRIVE))return;
-        var drive=LegacyArts.drive(player,event.getBlade(),(float)event.getDamage(),1.5f,event.getRoll(),false,10);
-        drive.setColor(event.getSlashBladeState().getColorCode());
-        drive.setVector(player.getYRot()-(float)Math.toDegrees(BladeApi.slashYawOffset(event)),player.getXRot(),1.5f);
+        LegacyNamedBlades.burstDrive(player,event);
     }
 }

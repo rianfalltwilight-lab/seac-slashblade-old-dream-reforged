@@ -111,32 +111,41 @@ public final class LegacyMode {
             if(state!=null){var combo=BladeStateAccess.peek(state,player).getValue();if(!combo.equals(ComboStateRegistry.NONE.getId()) && !combo.equals(ComboStateRegistry.STANDBY.getId()))return false;}
         }
         // 只在等待切换时查询已登记的投射物。
-        // blocks 会移除到期实体，离场事件随即改动登记集合，所以遍历副本。
+        // 这里只判断，不移除实体：移除会触发离场事件，改动正在遍历的登记集合。
         var projectiles=OWNED.get(player.getUUID());
-        if(projectiles!=null && List.copyOf(projectiles).stream().anyMatch(e->blocks(e,player)))return false;
-        return List.copyOf(UNCLAIMED).stream().noneMatch(e->blocks(e,player));
+        if(projectiles!=null && projectiles.stream().anyMatch(e->blocks(e,player)))return false;
+        return UNCLAIMED.stream().noneMatch(e->blocks(e,player));
     }
     private static boolean knownAction(Entity entity){
         String namespace=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace();
         return namespace.equals("slashblade") || namespace.equals(LegacyCompat.MOD_ID);
     }
-    private static boolean dormant(Entity entity){return knownAction(entity) && entity.level() instanceof net.minecraft.server.level.ServerLevel level && !level.isPositionEntityTicking(entity.blockPosition());}
-    private static boolean expired(Entity entity){
-        // 模拟距离外的投射物可能停止 tick。
-        // 切换模式时检查到期条件。保留下一 tick 的正常到期边界。
-        if(entity instanceof LegacyPhantomSword sword)return sword.age()+1>=Math.max(1,sword.lifetime());
+    /**
+     * 该动作在原地已无法推进：位于实体不 tick 的区块（模拟距离外、仅加载未 tick），或不在主人所在维度。
+     * 不限命名空间：附属的召唤剑同样不能阻塞切换。
+     */
+    private static boolean stalled(Entity entity,Player player){
+        if(entity.level()!=player.level())return true;
+        // 乘客由载具 tick，按根载具所在位置判断。
+        return entity.level() instanceof net.minecraft.server.level.ServerLevel level && !level.isPositionEntityTicking(entity.getRootVehicle().blockPosition());
+    }
+    /** 旧版动作已到寿命，或剑已插住、只剩倒计时。切换不必等待，完成时直接收尾。 */
+    private static boolean settled(Entity entity){
+        // 保留下一 tick 的正常到期边界。
+        if(entity instanceof LegacyPhantomSword sword)return sword.stuckTarget()!=null || sword.age()+1>=Math.max(1,sword.lifetime());
+        if(entity instanceof LegacySummonedBlade blade)return blade.stuckTarget()!=null;
+        if(entity instanceof LegacyUpthrust)return true;
         if(entity instanceof LegacyArtEntity art)return art.age()+1>=Math.max(1,art.lifetime());
         if(entity instanceof LegacyDrive drive)return drive.age()+1>=Math.max(1,drive.getLifetime());
         return false;
     }
     private static boolean blocks(Entity entity,Player player){
-        if(entity.isRemoved() || owner(entity)!=player)return false;
-        if(expired(entity)){entity.discard();return false;}
-        return !dormant(entity);
+        return !entity.isRemoved() && owner(entity)==player && !settled(entity) && !stalled(entity,player);
     }
-    private static void retireDormant(ServerPlayer player){
+    /** 只收尾本模组与重锋已结束或停滞的动作；附属实体不按模式代次管理，只是不再阻塞切换。 */
+    private static void retire(ServerPlayer player){
         var actions=new HashSet<Entity>(UNCLAIMED);var owned=OWNED.get(player.getUUID());if(owned!=null)actions.addAll(owned);
-        for(var entity:actions)if(!entity.isRemoved() && owner(entity)==player && dormant(entity))entity.discard();
+        for(var entity:actions)if(!entity.isRemoved() && owner(entity)==player && knownAction(entity) && (settled(entity) || stalled(entity,player)))entity.discard();
     }
     private static void message(ServerPlayer player,String key){player.displayClientMessage(Component.translatable("slashblade_legacy_compat.mode."+key),true);}
     public static boolean finish(ServerPlayer player){
@@ -152,8 +161,8 @@ public final class LegacyMode {
         // 附属可能在收刀回调中开始新动作。此时继续等待。
         if(!ready(player))return false;
         PENDING.remove(player);
-        // 移除模拟距离外停止计时的剑技实体，以便完成切换。
-        retireDormant(player);
+        // 移除不再阻塞切换的旧动作，避免它们在新模式下继续。
+        retire(player);
         clearTransient(player);
         player.getPersistentData().putBoolean(MODERN,next);
         player.getPersistentData().putLong(EPOCH,player.getPersistentData().getLong(EPOCH)+1);bindInventory(player);

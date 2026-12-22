@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
 @Pseudo
-@Mixin(targets="mods.flammpfeil.slashblade.client.renderer.layers.LayerMainBlade",remap=false)
+@Mixin(targets={"mods.flammpfeil.slashblade.client.renderer.layers.LayerMainBlade",
+        "mods.flammpfeil.slashblade.client.renderer.layers.LayerSlashBlade"},remap=false)
 public abstract class RenderStallLayerMixin {
     @WrapMethod(method="render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V")
     private void probe$layer(PoseStack poses,MultiBufferSource buffers,int light,LivingEntity user,

@@ -36,6 +36,7 @@ public final class LegacyCompat {
     public static final ModConfigSpec.BooleanValue SUPER_RESPECT_UNBREAKABLE;
     public static final ModConfigSpec.BooleanValue FRIENDLY_TARGETS;
     public static final ModConfigSpec.BooleanValue SOUL_FEEDING;
+    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> TAUNT_IGNORED;
     static {
         var builder = new ModConfigSpec.Builder();
         BROKEN_DAMAGE = builder.comment("Restore the +2 weapon damage modifier documented in legacy 1.7/1.12.2 for broken blades. Does not repair the blade.").define("restoreBrokenDamage", true);
@@ -54,6 +55,10 @@ public final class LegacyCompat {
                 "Allow friendly targets in legacy area attacks and arts. Independent of Resharped friendlyEnable; PvP remains separate.").define("attackFriendlyEntities",false);
         SOUL_FEEDING=builder.comment("允许在刀挂台上直接砸普通耀魂增加耀魂值。潜行左键优先喂入；普通左键优先保留点火、抽奖、SB和SE操作。",
                 "Consume one plain soul per feed, even in creative; tiny/fragment/ingot/sphere/crystal/trapezohedron grant 100/200/400/400/500/500 souls.").define("enableDirectSoulFeeding",true);
+        TAUNT_IGNORED=builder.comment("收刀嘲讽永远不会激怒的实体 ID。默认包含铁傀儡和雪傀儡，即使玩家误伤过它们。",
+                "Entity IDs which the sheathing taunt never provokes, even after the player hit them.").defineListAllowEmpty("tauntIgnoredEntities",
+                java.util.List.of("minecraft:iron_golem","minecraft:snow_golem"),()->"minecraft:villager",
+                value->value instanceof String id && ResourceLocation.tryParse(id)!=null);
         SPEC = builder.build();
     }
     /** 离开世界后仍可能触发物品或搜索回调。此时 SERVER 配置已卸载。 */
@@ -66,6 +71,13 @@ public final class LegacyCompat {
             if (!SPEC.isLoaded()) return false;
             throw unavailable;
         }
+    }
+    /** 收刀嘲讽是否排除该实体类型。 */
+    public static boolean tauntIgnores(net.minecraft.world.entity.EntityType<?> type) {
+        if (!SPEC.isLoaded()) return false;
+        var id = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
+        for (var value : TAUNT_IGNORED.get()) if (id.equals(ResourceLocation.tryParse(value))) return true;
+        return false;
     }
     public LegacyCompat(net.neoforged.bus.api.IEventBus modBus, ModContainer container) {
         // SERVER 配置同步到客户端。修改后重启并重新装备物品。

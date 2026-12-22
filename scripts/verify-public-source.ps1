@@ -41,7 +41,7 @@ if ($unexpectedJars.Count) { throw 'Third-party or build JAR present in public s
 
 $sourceFiles = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Recurse -File)
 $javaFiles = @($sourceFiles | Where-Object Extension -eq '.java')
-if ($sourceFiles.Count -ne 243 -or $javaFiles.Count -ne 219) {
+if ($sourceFiles.Count -ne 244 -or $javaFiles.Count -ne 220) {
     throw "Unexpected source inventory: $($sourceFiles.Count) files / $($javaFiles.Count) Java"
 }
 
@@ -53,7 +53,7 @@ if ($metadata -notmatch 'displayName="SCEX SlashBlade Legacy Compatibility"' -or
 
 $port = Join-Path $root 'ports/1.20.1'
 $portSource = @(Get-ChildItem -LiteralPath (Join-Path $port 'src') -Recurse -File)
-if ($portSource.Count -ne 263 -or @($portSource | Where-Object Extension -eq '.java').Count -ne 236) {
+if ($portSource.Count -ne 268 -or @($portSource | Where-Object Extension -eq '.java').Count -ne 241) {
     throw 'Unexpected Minecraft 1.20.1 source inventory.'
 }
 foreach ($required in @('build.gradle', 'gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar',

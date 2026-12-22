@@ -28,11 +28,38 @@ import java.util.UUID;
 /** Uses actual loaded items, attributes, damage, serialization; not a client acceptance claim. */
 @Mod("slashblade_legacy_contracts")
 public final class Contracts {
-    public Contracts() { MinecraftForge.EVENT_BUS.addListener(this::started); }
+    private static final net.minecraftforge.registries.DeferredRegister<EntityType<?>> ENTITIES=
+            net.minecraftforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,"slashblade_legacy_contracts");
+    /** A SlashBlade summoned sword registered under a third namespace, as addons do. */
+    static final net.minecraftforge.registries.RegistryObject<EntityType<mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword>> ADDON_SWORD=
+            ENTITIES.register("addon_sword",()->EntityType.Builder.<mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword>of(
+                    mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword::new,net.minecraft.world.entity.MobCategory.MISC).sized(.5f,.5f).build("addon_sword"));
+    private static final net.minecraftforge.registries.DeferredRegister<mods.flammpfeil.slashblade.registry.combo.ComboState> COMBOS=
+            net.minecraftforge.registries.DeferredRegister.create(mods.flammpfeil.slashblade.registry.combo.ComboState.REGISTRY_KEY,"slashblade_legacy_contracts");
+    /** An addon combo root that opts in to upstream left-click combos when this SlashBlade version has them (1.9.66+). */
+    static final net.minecraftforge.registries.RegistryObject<mods.flammpfeil.slashblade.registry.combo.ComboState> LEFT_CLICK_COMBO=
+            COMBOS.register("left_click_root",()->{
+                var builder=mods.flammpfeil.slashblade.registry.combo.ComboState.Builder.newInstance().startAndEnd(0,1);
+                try{builder.getClass().getMethod("enableLeftClickCombo").invoke(builder);}
+                catch(NoSuchMethodException older){}
+                catch(ReflectiveOperationException failure){throw new IllegalStateException("Cannot build the left-click fixture",failure);}
+                return builder.build();
+            });
+    public Contracts() {
+        var modBus=net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
+        ENTITIES.register(modBus);COMBOS.register(modBus);
+        MinecraftForge.EVENT_BUS.addListener(this::started);
+    }
     private void started(ServerStartedEvent event) {
         if(Boolean.getBoolean("scex.legacy.clientProbe") || Boolean.getBoolean("scex.legacy.dualModeProbe") || Boolean.getBoolean("scex.legacy.renderStallProbe"))return;
         if(Boolean.getBoolean("scex.legacy17Load")){
             ContractWorldReady.prepare(event.getServer(),preparation -> Legacy17LoadProbe.start(event.getServer(),preparation));return;
+        }
+        if(Files.exists(Path.of("integration-20261021.flag"))){
+            // Real-tick chunk lifecycle first; its rows travel with the fixture preparation into the synchronous suite.
+            ContractWorldReady.prepare(event.getServer(),preparation -> ChunkLifecycleContracts.start(event.getServer(),preparation,
+                    lifecycle -> run(event.getServer(),lifecycle)));
+            return;
         }
         ContractWorldReady.prepare(event.getServer(),preparation -> run(event.getServer(),preparation));
     }

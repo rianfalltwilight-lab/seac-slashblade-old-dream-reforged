@@ -63,6 +63,14 @@ public final class LegacyNamedBlades {
     public static boolean copyEffectPolicy(mods.flammpfeil.slashblade.event.SlashBladeEvent.BladeStandAttackEvent event,ResourceLocation key) {
         return LegacyMode.legacy(event.getDamageSource().getEntity()) && key.equals(BURST_DRIVE);
     }
+    /** 事件的 damage 是本次斩击的倍率，不是伤害值。伤害按旧版幻影刃计算，随基础攻击、评级、精炼和力量变化。 */
+    public static LegacyDrive burstDrive(Player player,mods.flammpfeil.slashblade.event.SlashBladeEvent.DoSlashEvent event) {
+        float damage=LegacyArts.driveDamage(player,event.getBlade())*(float)event.getDamage();
+        var drive=LegacyArts.drive(player,event.getBlade(),damage,1.5f,event.getRoll(),false,10);
+        drive.setColor(event.getSlashBladeState().getColorCode());
+        drive.setVector(player.getYRot()-(float)Math.toDegrees(BladeApi.slashYawOffset(event)),player.getXRot(),1.5f);
+        return drive;
+    }
     /** 只补一次默认 SE。移除后不再补回。 */
     public static void seed(ItemStack blade) {
         var state=BladeStateAccess.of(blade).orElse(null);

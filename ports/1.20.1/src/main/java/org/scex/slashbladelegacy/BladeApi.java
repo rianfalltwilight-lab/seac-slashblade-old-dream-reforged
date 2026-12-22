@@ -13,6 +13,7 @@ import mods.flammpfeil.slashblade.util.InputCommand;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -43,6 +44,7 @@ public final class BladeApi {
     private static final MethodHandle DAMAGE_SCALE=damageScaler();
     private static final ForgeConfigSpec.DoubleValue DAMAGE_MULTIPLIER=damageMultiplier();
     private static final MethodHandle SLASH_YAW=slashYawGetter();
+    private static final MethodHandle TARGET_DISTANCE=targetDistance();
 
     private BladeApi() {}
 
@@ -102,6 +104,27 @@ public final class BladeApi {
             return (float)SLASH_YAW.invokeExact(event);
         } catch(Throwable failure) {
             throw new IllegalStateException("Cannot read the SlashBlade yaw offset",failure);
+        }
+    }
+
+    /** 与当前重锋选取目标时的距离算法一致：1.9.66 起按碰撞箱最近点计算，更早版本按中心点计算。 */
+    public static double targetDistanceSqr(Entity target,LivingEntity user) {
+        if(TARGET_DISTANCE==null)return target.distanceToSqr(user);
+        try {
+            return (double)TARGET_DISTANCE.invokeExact(target,(Entity)user);
+        } catch(Throwable failure) {
+            throw new IllegalStateException("Cannot read the SlashBlade target distance",failure);
+        }
+    }
+
+    private static MethodHandle targetDistance() {
+        try {
+            return MethodHandles.publicLookup().findStatic(mods.flammpfeil.slashblade.util.TargetSelector.class,"distanceSqrBetweenEntity",
+                    MethodType.methodType(double.class,Entity.class,Entity.class));
+        } catch(NoSuchMethodException oldApi) {
+            return null;
+        } catch(IllegalAccessException failure) {
+            throw new IllegalStateException("Cannot access the SlashBlade target distance",failure);
         }
     }
 

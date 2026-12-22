@@ -49,6 +49,7 @@
     "RevengeContextMixin",
     "LegacyLeftClickMixin",
     "LegacyManagedMeleeMixin",
+    "LegacyManagedMeleeSourceMixin",
     "LegacyManagedMeleeOldMixin",
     "LegacyInputBudgetMixin",
     "LegacyReflectorMixin",

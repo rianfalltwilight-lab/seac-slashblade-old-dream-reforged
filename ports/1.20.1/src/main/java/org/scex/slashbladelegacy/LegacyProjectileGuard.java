@@ -97,12 +97,16 @@ public final class LegacyProjectileGuard {
             Entity shooter=entity instanceof mods.flammpfeil.slashblade.entity.IShootable shootable?shootable.getShooter():null;
             if(!entity.isAlive() || protectedOwner(player,owner) || protectedOwner(player,shooter))continue;
             if(owner==null)owner=shooter;
-            if(bewitched && entity instanceof Projectile projectile) {
+            // 潜影贝弹丸会继续追踪原目标；改换主人后刀再也打不到它，因此直接击碎。
+            if(bewitched && entity instanceof Projectile projectile && !(entity instanceof net.minecraft.world.entity.projectile.ShulkerBullet)) {
                 Vec3 direction=player.getLookAngle();
                 if(thorns)direction=owner!=null && (projectile instanceof AbstractArrow || projectile instanceof AbstractHurtingProjectile)
                         ?owner.getEyePosition().subtract(entity.position()).normalize():entity.getDeltaMovement().scale(-1).normalize();
                 if(direction.lengthSqr()<1e-8)direction=player.getLookAngle();
+                // 换成玩家为主人会让怪物的箭和三叉戟变为可拾取；保留原来的拾取规则。
+                var pickup=projectile instanceof AbstractArrow arrow?arrow.pickup:null;
                 projectile.setOwner(player);projectile.shoot(direction.x,direction.y,direction.z,1.5f,0);
+                if(pickup!=null)((AbstractArrow)projectile).pickup=pickup;
                 if(projectile instanceof AbstractArrow arrow)arrow.setCritArrow(true);
                 if(projectile instanceof AbstractHurtingProjectile fireball) {
                     fireball.xPower=direction.x*.1;

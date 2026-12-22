@@ -92,10 +92,14 @@ public final class LegacyJustGuard {
             WINDOWS.remove(player, window);
             // The original only restores when there was a nonempty snapshot.
             if (!window.effects.isEmpty()) {
-                // removeAllEffects iterates the live map across mod callbacks. Those callbacks
-                // can add/remove effects; use bounded snapshot removals and keep public events.
-                for (var effect : List.copyOf(player.getActiveEffectsMap().keySet())) player.removeEffect(effect);
-                window.effects.forEach(effect -> player.addEffect(new MobEffectInstance(effect)));
+                // 只还原冻结期间变化的效果。把未变的效果移除再加回，会丢失生命提升多出的血量，并补满伤害吸收。
+                // Removal callbacks can add or remove effects, so iterate a snapshot of the live map.
+                for (var active : List.copyOf(player.getActiveEffects())) {
+                    if (window.effects.stream().noneMatch(saved -> saved.getEffect().equals(active.getEffect())
+                            && saved.getAmplifier() == active.getAmplifier())) player.removeEffect(active.getEffect());
+                }
+                for (var saved : window.effects)
+                    if (!player.hasEffect(saved.getEffect())) player.addEffect(new MobEffectInstance(saved));
             }
         }
     }

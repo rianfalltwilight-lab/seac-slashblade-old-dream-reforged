@@ -13,7 +13,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     private Boolean addonTimingCompatible;
     private static final String MELEE="(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;ZZF)V";
     private static final String OLD_MELEE="(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;ZZ)V";
+    private static final String SOURCE_MELEE="(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;ZZFLnet/minecraft/world/damagesource/DamageSource;)V";
     @Override public boolean shouldApplyMixin(String target,String mixin) {
+        if(mixin.endsWith(".LegacyManagedMeleeSourceMixin"))return declares(target,"doMeleeAttack",SOURCE_MELEE,MELEE,OLD_MELEE);
         if(mixin.endsWith(".LegacyManagedMeleeMixin"))return declares(target,"doMeleeAttack",MELEE,OLD_MELEE);
         if(mixin.endsWith(".LegacyManagedMeleeOldMixin"))return declares(target,"doMeleeAttack",OLD_MELEE,MELEE)
                 && !declares(target,"doMeleeAttack",MELEE,OLD_MELEE);
@@ -133,6 +135,15 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     @Override public void acceptTargets(Set<String> mine,Set<String> others){}
     @Override public List<String> getMixins(){return null;}
     @Override public void preApply(String name,ClassNode node,String mixin,IMixinInfo info){
+        if(!mixin.endsWith(".LegacyInputBudgetMixin"))return;
+        try {
+            if(org.scex.slashbladelegacy.LeftClickOwnerPatch.apply(node,
+                    readNode(org.scex.slashbladelegacy.LeftClickOwnerPatch.INTERFACE.replace('/','.'))))
+                System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
+                        "Legacy mode keeps ownership of the left click");
+        } catch(java.io.IOException | ClassNotFoundException failure) {
+            throw new IllegalStateException("Cannot inspect SlashBlade left-click ownership",failure);
+        }
     }
     @Override public void postApply(String name,ClassNode node,String mixin,IMixinInfo info){}
 }

@@ -45,7 +45,7 @@ public final class LegacySuperArts {
         combo=BladeEvents.art(player,20,state,combo,SlashArts.ArtsType.Super);
         if(player.getMainHandItem()!=blade || !eligible(blade))return;
         if(combo==null || combo.equals(ComboStateRegistry.NONE.getId()) || ComboStateRegistry.REGISTRY.get().getValue(combo)==null)return;
-        // r87 manager pays at tick 30; no early hurtAndBreak, soul fee, ground check or priority gate.
+        // The JUDGEMENT field pays the fixed cost at its damage pass (tick 25); no early hurtAndBreak, soul fee, ground check or priority gate.
         state.updateComboSeq(player,combo);
     }
 }

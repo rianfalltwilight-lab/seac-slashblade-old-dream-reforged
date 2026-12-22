@@ -101,6 +101,7 @@ final class DualModeContracts {
             advance(b,2);scheduler.onTick(b);check(oldJob.get()==0 && addonJob.get()==1,"old input callbacks retired without removing addon jobs");
             rows.add("Busy sword, cancellation, held input, completed sheathing and precise scheduler cleanup");
             absentArt(server);rows.add("Blades without a slash art key");
+            leftClickOwner(server);rows.add("Left-click ownership against the SlashBlade 1.9.66+ interface shape");
             expiredSwords(server);rows.add("Swords expiring during the switch check, alone, stuck in a target and beside a live sword");
             var transferred=b.getMainHandItem();var transferState=BladeStateAccess.of(transferred).orElseThrow();int souls=transferState.getProudSoulCount(),wear=transferred.getDamageValue();
             transferState.setComboSeq(ComboStateRegistry.JUDGEMENT_CUT.getId());LegacyMode.bind(transferred,a);
@@ -201,6 +202,33 @@ final class DualModeContracts {
             state.setTranslationKey(name);state.setSlashArtsKey(null);check(state.getSlashArtsKey()==null,"absent art fixture "+name);
             check(state.getSlashArts()==SlashArtsRegistry.JUDGEMENT_CUT.get(),"absent art keeps the upstream default "+name);
         }
+    }
+    /** 重锋 1.9.66 起的接口带默认方法 acceptsLeftClickCombo。用合成类真实加载并调用生成的覆盖方法。 */
+    private static void leftClickOwner(MinecraftServer server){
+        String name="acceptsLeftClickCombo",descriptor="(Lnet/minecraft/world/entity/LivingEntity;)Z",stateName="org/scex/slashbladelegacy/contracts/SyntheticState";
+        var api=new org.objectweb.asm.tree.ClassNode();api.version=org.objectweb.asm.Opcodes.V17;api.name=LeftClickOwnerPatch.INTERFACE;api.superName="java/lang/Object";
+        api.access=org.objectweb.asm.Opcodes.ACC_PUBLIC|org.objectweb.asm.Opcodes.ACC_INTERFACE|org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        var state=new org.objectweb.asm.tree.ClassNode();state.version=org.objectweb.asm.Opcodes.V17;state.name=stateName;state.superName="java/lang/Object";state.access=org.objectweb.asm.Opcodes.ACC_PUBLIC;state.interfaces.add(api.name);
+        var constructor=new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC,"<init>","()V",null,null);
+        constructor.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD,0);constructor.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL,"java/lang/Object","<init>","()V",false);constructor.visitInsn(org.objectweb.asm.Opcodes.RETURN);constructor.visitMaxs(1,1);state.methods.add(constructor);
+        check(!LeftClickOwnerPatch.apply(state,api) && state.methods.size()==1,"older SlashBlade interface is left alone");
+        var upstream=new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC,name,descriptor,null,null);
+        upstream.visitInsn(org.objectweb.asm.Opcodes.ICONST_1);upstream.visitInsn(org.objectweb.asm.Opcodes.IRETURN);upstream.visitMaxs(1,2);api.methods.add(upstream);
+        check(LeftClickOwnerPatch.apply(state,api) && !LeftClickOwnerPatch.apply(state,api),"left-click owner is added exactly once");
+        final class Loader extends ClassLoader {
+            Loader(){super(DualModeContracts.class.getClassLoader());}
+            Class<?> define(org.objectweb.asm.tree.ClassNode node){var writer=new org.objectweb.asm.ClassWriter(0);node.accept(writer);var bytes=writer.toByteArray();return defineClass(node.name.replace('/','.'),bytes,0,bytes.length);}
+            @Override protected Class<?> loadClass(String type,boolean resolve)throws ClassNotFoundException{var local=findLoadedClass(type);return local!=null?local:super.loadClass(type,resolve);}
+        }
+        var p=player(server,"ModeLeftOwner",24);var zombie=net.minecraft.world.entity.EntityType.ZOMBIE.create(p.level());
+        try {
+            var loader=new Loader();loader.define(api);var type=loader.define(state);var instance=type.getConstructor().newInstance();
+            var accepts=type.getMethod(name,net.minecraft.world.entity.LivingEntity.class);
+            check(LegacyMode.legacy(p) && !(boolean)accepts.invoke(instance,p),"legacy mode keeps the vanilla left click");
+            check((boolean)accepts.invoke(instance,zombie),"non-players keep the upstream answer");
+            LegacyMode.request(p);check(LegacyMode.modern(p) && (boolean)accepts.invoke(instance,p),"modern mode keeps the upstream left-click combo");
+        } catch(ReflectiveOperationException failure) {throw new AssertionError("Dual mode: generated left-click owner does not load",failure);}
+        finally {zombie.discard();p.discard();discard();}
     }
     private static void advance(ServerPlayer p,int ticks){for(int i=0;i<ticks;i++)InputClock.next(p);}
     private static void discard(){spawned.forEach(Entity::discard);spawned.clear();}

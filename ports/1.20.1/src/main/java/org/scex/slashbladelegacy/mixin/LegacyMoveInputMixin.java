@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets={"mods.flammpfeil.slashblade.event.handler.MoveInputHandler",
         "mods.flammpfeil.slashblade.event.MoveInputHandler"},remap=false)
 public abstract class LegacyMoveInputMixin {
-    @ModifyExpressionValue(method="onPlayerPostTick",at=@At(value="FIELD",
+    // 重锋 1.9.66 起在 collectRawCommands 中读取蹲下键；更早版本在 onPlayerPostTick 中读取。
+    @ModifyExpressionValue(method={"onPlayerPostTick","collectRawCommands"},at=@At(value="FIELD",
             target="Lnet/minecraft/client/player/Input;shiftKeyDown:Z",remap=true))
     private static boolean legacyCompat$lockOn(boolean physicalSneak) {
         var client=Minecraft.getInstance();

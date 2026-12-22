@@ -33,7 +33,7 @@ public final class LegacyTaunt {
         var rank=LegacyCapabilities.rank(player);
         int count=0;
         for(var mob:level.getEntitiesOfClass(Mob.class,player.getBoundingBox().inflate(10,5,10))) {
-            if(!mob.isAlive() || !LegacyTargets.attackable(player,mob) || !player.hasLineOfSight(mob) || !mob.hasLineOfSight(player))continue;
+            if(!mob.isAlive() || LegacyCompat.tauntIgnores(mob.getType()) || !LegacyTargets.attackable(player,mob) || !player.hasLineOfSight(mob) || !mob.hasLineOfSight(player))continue;
             mob.setTarget(player);
             if(mob.getTarget()!=player)continue; // Respect target-change cancellation/AI ownership rules.
             mob.setLastHurtByMob(player);
