@@ -13,7 +13,18 @@ public final class LegacySoulFeeding {
         if (event.getDamageSource().getEntity() instanceof ServerPlayer player && player.isShiftKeyDown()) feed(event);
     }
     public static void fallback(SlashBladeEvent.BladeStandAttackEvent event) {
-        if (!event.getBladeStand().isOnFire()) feed(event);
+        if (!event.getBladeStand().isOnFire() && !needsPower(event)) feed(event);
+    }
+    /** 普通左键的宝珠用于切换 SB。刀没有力量附魔时只提示原因，不把宝珠当耀魂消耗；潜行左键仍可喂入。 */
+    private static boolean needsPower(SlashBladeEvent.BladeStandAttackEvent event) {
+        if (event.isCanceled() || !(event.getDamageSource().getEntity() instanceof ServerPlayer player)
+                || event.getDamageSource().getDirectEntity()!=player || player.isShiftKeyDown()
+                || !LegacyMode.enabled(player,LegacyCompat.SUMMONED_BLADE) || !SummonedBladeMode.toggles(player.getMainHandItem())
+                || !SummonedBladeMode.lacksPower(event.getBlade(),player.level())) return false;
+        event.setCanceled(true);
+        boolean feeds=LegacyMode.legacy(player) && LegacyCompat.isEnabled(LegacyCompat.SOUL_FEEDING);
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("slashblade_legacy_compat.sb.needs_power"+(feeds?"_feed":"")),true);
+        return true;
     }
     private static int value(ItemStack soul) {
         if (soul.isEmpty() || soul.isEnchanted()) return 0;

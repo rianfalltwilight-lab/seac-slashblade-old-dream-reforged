@@ -143,7 +143,7 @@ final class Legacy17Contracts {
             BladeSoul17Contracts.run(player,report);
             Broken17Contracts.run(player,report);
             Rank17Contracts.run(player,report);
-            Melee17Contracts.run(player,report);UpstreamApiContracts.run(player,report);SideEffectContracts.run(server,report);
+            Melee17Contracts.run(player,report);UpstreamApiContracts.run(player,report);SideEffectContracts.run(server,report);UsabilityContracts.run(server,report);
             Range17Contracts.run(player,report);
             Drive17Contracts.run(player,report);
             BaseArts17Contracts.run(player,report);

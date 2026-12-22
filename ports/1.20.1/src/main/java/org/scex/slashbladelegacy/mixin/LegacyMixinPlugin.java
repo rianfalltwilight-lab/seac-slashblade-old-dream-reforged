@@ -10,6 +10,10 @@ import org.spongepowered.asm.service.MixinService;
 
 /** Check optional upstream fixes without binding the mod to a release number. */
 public final class LegacyMixinPlugin implements IMixinConfigPlugin {
+    // The game log, so that the messages reach latest.log. System.Logger only prints to the launcher console.
+    private static final org.slf4j.Logger LOGGER=org.slf4j.LoggerFactory.getLogger("slashblade_legacy_compat");
+    /** Null until a client inspects the render layers. */
+    private Boolean poseHooked;
     private Boolean addonTimingCompatible;
     private static final String MELEE="(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;ZZF)V";
     private static final String OLD_MELEE="(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;ZZ)V";
@@ -27,7 +31,12 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 "(Lmods/flammpfeil/slashblade/event/RefineProgressEvent;)V");
         if(mixin.endsWith(".LegacyAddonSwordDelayMixin") || mixin.endsWith(".LegacyGaleTimingMixin")
                 || mixin.endsWith(".LegacyLightningTimingMixin"))return addonTimingCompatible();
-        if(mixin.endsWith(".LegacyBladePoseMixin") || mixin.endsWith(".RenderStallLayerMixin"))return declaresLayerRender(target);
+        if(mixin.endsWith(".LegacyBladePoseMixin")) {
+            boolean hooked=declaresLayerRender(target);
+            poseHooked=hooked || Boolean.TRUE.equals(poseHooked);
+            return hooked;
+        }
+        if(mixin.endsWith(".RenderStallLayerMixin"))return declaresLayerRender(target);
         if(mixin.endsWith(".LegacyObjVertexMixin"))return knownObjWriter(target);
         if(!mixin.endsWith(".LegacySoulProbabilityMixin"))return true;
         try {
@@ -70,8 +79,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
             boolean apply=named.stream().anyMatch(method->(method.access & org.objectweb.asm.Opcodes.ACC_STATIC)==0
                     && (method.desc.equals("(Lmods/flammpfeil/slashblade/event/handler/InputCommandEvent;)V")
                         || method.desc.equals("(Lmods/flammpfeil/slashblade/event/InputCommandEvent;)V")));
-            if(!apply)System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.WARNING,
-                    "SlashBlade lock-on input entry changed; legacy mode keeps the upstream lock-on search");
+            if(!apply)LOGGER.warn("SlashBlade lock-on input entry changed; legacy mode keeps the upstream lock-on search");
             return apply;
         } catch(ClassNotFoundException absent) {
             return false;
@@ -86,16 +94,13 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     readNode("cn.mmf.slashblade_addon.entity.BlisteringSwordsEntity"),
                     readNode("cn.mmf.slashblade_addon.specialattacks.GaleSwords"),
                     readNode("cn.mmf.slashblade_addon.specialattacks.LightingSwords"));
-            System.getLogger("slashblade_legacy_compat").log(
-                    addonTimingCompatible?System.Logger.Level.INFO:System.Logger.Level.WARNING,
-                    addonTimingCompatible?"Enabling SJAP timing compatibility":
-                            "SJAP timing targets changed; retaining upstream Gale and Lightning timing");
+            if(addonTimingCompatible)LOGGER.info("Enabling SJAP timing compatibility");
+            else LOGGER.warn("SJAP timing targets changed; retaining upstream Gale and Lightning timing");
         } catch(ClassNotFoundException absent) {
             addonTimingCompatible=false;
         } catch(java.io.IOException failure) {
             addonTimingCompatible=false;
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.WARNING,
-                    "Cannot inspect optional SJAP timing hooks; retaining upstream timing",failure);
+            LOGGER.warn("Cannot inspect optional SJAP timing hooks; retaining upstream timing",failure);
         }
         return addonTimingCompatible;
     }
@@ -122,25 +127,27 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     vertex=java.util.Set.of("d136943410f6cd45b98dd8054fd276247fad5ccc42c9557aca51117d213f0af6", "1bb03142a32f854328cf6fc3fbac462b217f585afb1e7d3fd19a4d736eea1ff1").contains(org.scex.slashbladelegacy.TimelineBytecode.fingerprint(method));
             }
             boolean apply=face && vertex;
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
-                    apply?"Enabling bulk SlashBlade OBJ vertex writes":"Upstream OBJ writer changed; retaining its implementation");
+            LOGGER.info(apply?"Enabling bulk SlashBlade OBJ vertex writes":"Upstream OBJ writer changed; retaining its implementation");
             return apply;
         } catch(java.io.IOException | ClassNotFoundException failure) {
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.WARNING,"Cannot inspect optional OBJ optimization; retaining upstream implementation",failure);
+            LOGGER.warn("Cannot inspect optional OBJ optimization; retaining upstream implementation",failure);
             return false;
         }
     }
     @Override public void onLoad(String pkg){}
     @Override public String getRefMapperConfig(){return null;}
-    @Override public void acceptTargets(Set<String> mine,Set<String> others){}
+    /** Runs once, after every target has been inspected. */
+    @Override public void acceptTargets(Set<String> mine,Set<String> others){
+        if(Boolean.FALSE.equals(poseHooked))LOGGER.warn(
+                "SlashBlade moved its blade render layer; legacy third-person poses are disabled and blades use the upstream renderer");
+    }
     @Override public List<String> getMixins(){return null;}
     @Override public void preApply(String name,ClassNode node,String mixin,IMixinInfo info){
         if(!mixin.endsWith(".LegacyInputBudgetMixin"))return;
         try {
             if(org.scex.slashbladelegacy.LeftClickOwnerPatch.apply(node,
                     readNode(org.scex.slashbladelegacy.LeftClickOwnerPatch.INTERFACE.replace('/','.'))))
-                System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
-                        "Legacy mode keeps ownership of the left click");
+                LOGGER.info("Legacy mode keeps ownership of the left click");
         } catch(java.io.IOException | ClassNotFoundException failure) {
             throw new IllegalStateException("Cannot inspect SlashBlade left-click ownership",failure);
         }

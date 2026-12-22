@@ -41,19 +41,19 @@ if ($unexpectedJars.Count) { throw 'Third-party or build JAR present in public s
 
 $sourceFiles = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Recurse -File)
 $javaFiles = @($sourceFiles | Where-Object Extension -eq '.java')
-if ($sourceFiles.Count -ne 244 -or $javaFiles.Count -ne 220) {
+if ($sourceFiles.Count -ne 247 -or $javaFiles.Count -ne 223) {
     throw "Unexpected source inventory: $($sourceFiles.Count) files / $($javaFiles.Count) Java"
 }
 
 $metadata = Get-Content -Raw -LiteralPath (Join-Path $root 'src/main/resources/META-INF/neoforge.mods.toml')
-if ($metadata -notmatch 'displayName="SCEX SlashBlade Legacy Compatibility"' -or
+if ($metadata -notmatch 'displayName="SlashBlade Reborn' -or
         $metadata -notmatch 'modId="slashblade_legacy_compat"') {
     throw 'Formal display name or stable mod ID is missing from metadata.'
 }
 
 $port = Join-Path $root 'ports/1.20.1'
 $portSource = @(Get-ChildItem -LiteralPath (Join-Path $port 'src') -Recurse -File)
-if ($portSource.Count -ne 268 -or @($portSource | Where-Object Extension -eq '.java').Count -ne 241) {
+if ($portSource.Count -ne 270 -or @($portSource | Where-Object Extension -eq '.java').Count -ne 243) {
     throw 'Unexpected Minecraft 1.20.1 source inventory.'
 }
 foreach ($required in @('build.gradle', 'gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar',

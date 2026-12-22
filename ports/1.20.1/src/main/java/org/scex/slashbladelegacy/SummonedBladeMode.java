@@ -50,15 +50,23 @@ public final class SummonedBladeMode {
         return org.scex.slashbladelegacy.LegacyMode.enabled(stack,LegacyCompat.SUMMONED_BLADE) && BladeStateAccess.of(stack).isPresent()
                 && LegacyTags.read(stack).getBoolean(MODE);
     }
+    /** 可用来切换 SB 的普通宝珠；带附魔、剑技或特效的宝珠另有用途。 */
+    static boolean toggles(ItemStack soul) {
+        if (!soul.is(BladeApi.PROUDSOUL_SPHERE.get()) || soul.isEnchanted()) return false;
+        var data=LegacyTags.read(soul);
+        return !data.contains("SpecialAttackType") && !data.contains("SpecialEffectType");
+    }
+    /** 切换 SB 要求刀带有力量附魔。 */
+    static boolean lacksPower(ItemStack blade,net.minecraft.world.level.Level level) {
+        return blade.getEnchantmentLevel(Enchantments.POWER_ARROWS)<=0;
+    }
     public static void interact(PlayerInteractEvent.EntityInteract event) {
         if (!org.scex.slashbladelegacy.LegacyMode.enabled(event.getEntity(),LegacyCompat.SUMMONED_BLADE) || event.getHand()!=InteractionHand.MAIN_HAND
                 || !(event.getTarget() instanceof BladeStandEntity stand)) return;
         var soul=event.getItemStack();
-        var data=LegacyTags.read(soul);
-        if (!soul.is(BladeApi.PROUDSOUL_SPHERE.get()) || soul.isEnchanted()
-                || data.contains("SpecialAttackType") || data.contains("SpecialEffectType")) return;
+        if (!toggles(soul)) return;
         var blade=stand.getItem();
-        if (BladeStateAccess.of(blade).isEmpty() || blade.getEnchantmentLevel(Enchantments.POWER_ARROWS)<=0) return;
+        if (BladeStateAccess.of(blade).isEmpty() || lacksPower(blade,event.getLevel())) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         if (!event.getLevel().isClientSide) {

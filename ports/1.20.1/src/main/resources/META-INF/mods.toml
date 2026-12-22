@@ -1,14 +1,18 @@
 modLoader="javafml"
 loaderVersion="[47,)"
-license="MIT"
+license="MIT-and-Third-Party-Licenses"
+issueTrackerURL="https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged/issues"
 [[mods]]
 modId="slashblade_legacy_compat"
 version="${mod_version}"
-displayName="SCEX SlashBlade Legacy Compatibility"
+displayName="SlashBlade Reborn / 旧梦重铸"
+displayURL="https://github.com/rianfalltwilight-lab/seac-slashblade-old-dream-reforged"
 logoFile="cover.png"
 logoBlur=false
 authors="SCEX contributors; AI assistance: OpenAI Codex"
-description='''Independent legacy behavior compatibility for SlashBlade: Resharpened. Development candidate, not production accepted.'''
+description='''Restores classic 1.7.10 SlashBlade combat in SlashBlade: Resharped: combos, phantom swords, slash arts, rank and forging. Each player can switch between Legacy and Resharped mode (F8 by default). Development version.
+
+在拔刀剑重锋中恢复 1.7.10 旧版的连段、幻影剑、剑技、评级和锻造。每位玩家可单独切换旧版与重锋模式（默认按 F8）。开发版。'''
 [[dependencies.slashblade_legacy_compat]]
 modId="minecraft"
 mandatory=true

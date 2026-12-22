@@ -10,10 +10,19 @@ import org.spongepowered.asm.service.MixinService;
 
 /** Check optional upstream fixes without binding the mod to a release number. */
 public final class LegacyMixinPlugin implements IMixinConfigPlugin {
+    // The game log, so that the messages reach latest.log. System.Logger only prints to the launcher console.
+    private static final org.slf4j.Logger LOGGER=org.slf4j.LoggerFactory.getLogger("slashblade_legacy_compat");
+    /** Null until a client inspects the render layers. */
+    private Boolean poseHooked;
     @Override public boolean shouldApplyMixin(String target,String mixin) {
         if(mixin.endsWith(".LegacyServerCarryTypeMixin"))
             return org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().getSide()==org.spongepowered.asm.mixin.MixinEnvironment.Side.SERVER;
-        if(mixin.endsWith(".LegacyBladePoseMixin") || mixin.endsWith(".RenderStallLayerMixin"))return declaresLayerRender(target);
+        if(mixin.endsWith(".LegacyBladePoseMixin")) {
+            boolean hooked=declaresLayerRender(target);
+            poseHooked=hooked || Boolean.TRUE.equals(poseHooked);
+            return hooked;
+        }
+        if(mixin.endsWith(".RenderStallLayerMixin"))return declaresLayerRender(target);
         if(mixin.endsWith(".BoundedTimelineMixin"))return knownTimeline(target);
         if(mixin.endsWith(".LegacyObjVertexMixin"))return knownObjWriter(target);
         if(!mixin.endsWith(".LegacySoulProbabilityMixin"))return true;
@@ -38,8 +47,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         }
         // An absent optional target throws ClassNotFoundException here, as before.
         var node=MixinService.getService().getBytecodeProvider().getClassNode(name);
-        System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.WARNING,
-                "Class resource is not visible; inspected "+name+" through the bytecode provider");
+        LOGGER.warn("Class resource is not visible; inspected "+name+" through the bytecode provider");
         return node;
     }
     private static boolean declaresLayerRender(String target) {
@@ -65,11 +73,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     vertex=org.scex.slashbladelegacy.TimelineBytecode.fingerprint(method).equals("786715329f7b805f28ed1096cbe9aea33e996237012b9a7748dcc626becf5a4f");
             }
             boolean apply=face && vertex;
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
-                    apply?"Enabling bulk SlashBlade OBJ vertex writes":"Upstream OBJ writer changed; retaining its implementation");
+            LOGGER.info(apply?"Enabling bulk SlashBlade OBJ vertex writes":"Upstream OBJ writer changed; retaining its implementation");
             return apply;
         } catch(java.io.IOException | ClassNotFoundException failure) {
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.WARNING,"Cannot inspect optional OBJ optimization; retaining upstream implementation",failure);
+            LOGGER.warn("Cannot inspect optional OBJ optimization; retaining upstream implementation",failure);
             return false;
         }
     }
@@ -84,37 +91,38 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     accept=org.scex.slashbladelegacy.TimelineBytecode.timelineLoopFingerprint(method).equals("5babf8b96e97fd260842ab1a65f223e6cc03e5d28a63feb17f6efc1171e41117");
             }
             boolean apply=constructor && accept;
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
-                    apply?"Enabling bounded SlashBlade timeline queries":"Upstream timeline changed; retaining its implementation");
+            LOGGER.info(apply?"Enabling bounded SlashBlade timeline queries":"Upstream timeline changed; retaining its implementation");
             return apply;
         } catch(java.io.IOException | ClassNotFoundException failure) {
-            System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.WARNING,"Cannot inspect optional timeline optimization; retaining upstream implementation",failure);
+            LOGGER.warn("Cannot inspect optional timeline optimization; retaining upstream implementation",failure);
             return false;
         }
     }
     @Override public void onLoad(String pkg){}
     @Override public String getRefMapperConfig(){return null;}
-    @Override public void acceptTargets(Set<String> mine,Set<String> others){}
+    /** Runs once, after every target has been inspected. */
+    @Override public void acceptTargets(Set<String> mine,Set<String> others){
+        if(Boolean.FALSE.equals(poseHooked))LOGGER.warn(
+                "SlashBlade moved its blade render layer; legacy third-person poses are disabled and blades use the upstream renderer");
+    }
     @Override public List<String> getMixins(){return null;}
     @Override public void preApply(String name,ClassNode node,String mixin,IMixinInfo info){
         if(mixin.endsWith(".LegacyBladeMotionApiMixin") && org.scex.slashbladelegacy.BladeMotionApiPatch.PARENT.equals(node.superName)) {
             try {
                 var parent=readNode(node.superName.replace('/','.'));
                 if(org.scex.slashbladelegacy.BladeMotionApiPatch.apply(node,parent))
-                    System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,"Restored the typed SlashBlade motion getter for existing addons");
+                    LOGGER.info("Restored the typed SlashBlade motion getter for existing addons");
             } catch(java.io.IOException | ClassNotFoundException failure) {
                 throw new IllegalStateException("Cannot inspect SlashBlade motion manager",failure);
             }
         }
         if(mixin.endsWith(".LegacyBladeStateConstructorMixin")) {
             int restored=org.scex.slashbladelegacy.BladeStateConstructorPatch.apply(node);
-            if(restored>0)System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
-                    "Restored "+restored+" old SlashBlade state constructors for existing addons");
+            if(restored>0)LOGGER.info("Restored "+restored+" old SlashBlade state constructors for existing addons");
         }
         if(mixin.endsWith(".LegacyServerCarryTypeMixin")) {
             int replaced=org.scex.slashbladelegacy.ServerCarryTypePatch.apply(node);
-            if(replaced>0)System.getLogger("slashblade_legacy_compat").log(System.Logger.Level.INFO,
-                    "Disabled "+replaced+" client carry pose factories on the dedicated server");
+            if(replaced>0)LOGGER.info("Disabled "+replaced+" client carry pose factories on the dedicated server");
         }
     }
     @Override public void postApply(String name,ClassNode node,String mixin,IMixinInfo info){}
